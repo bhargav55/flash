@@ -1,0 +1,13 @@
+{
+  "name": "@flash/build-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@flash/agent-runner": "workspace:*",
+    "@flash/build": "workspace:*",
+    "@flash/github": "workspace:*",
+    "@flash/runtime": "workspace:*",
+    "@flash/shared": "workspace:*"
+  }
+}
