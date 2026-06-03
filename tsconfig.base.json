@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "types": ["bun"],
+    "paths": {
+      "@flash/shared": ["./packages/shared/src/index.ts"],
+      "@flash/agent-runner": ["./packages/agent-runner/src/index.ts"],
+      "@flash/github": ["./packages/github/src/index.ts"],
+      "@flash/runtime": ["./packages/runtime/src/index.ts"],
+      "@flash/build": ["./packages/build/src/index.ts"],
+      "@flash/knowledge": ["./packages/knowledge/src/index.ts"]
+    }
+  }
+}
