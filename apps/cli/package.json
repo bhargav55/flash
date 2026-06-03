@@ -1,0 +1,13 @@
+{
+  "name": "@flash/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "flash": "src/main.ts"
+  },
+  "dependencies": {
+    "@flash/knowledge": "workspace:*",
+    "postgres": "^3.4.9"
+  }
+}

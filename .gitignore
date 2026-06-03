@@ -3,6 +3,8 @@ dist/
 build/
 coverage/
 .rag/
+.tmp/
+tests/.tmp/
 .env
 .env.*
 *.log

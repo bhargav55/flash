@@ -21,6 +21,24 @@
         "@flash/shared": "workspace:*",
       },
     },
+    "apps/cli": {
+      "name": "@flash/cli",
+      "version": "0.1.0",
+      "bin": {
+        "flash": "src/main.ts",
+      },
+      "dependencies": {
+        "@flash/knowledge": "workspace:*",
+        "postgres": "^3.4.9",
+      },
+    },
+    "apps/knowledge-api": {
+      "name": "@flash/knowledge-api",
+      "version": "0.1.0",
+      "dependencies": {
+        "@flash/knowledge": "workspace:*",
+      },
+    },
     "packages/agent-runner": {
       "name": "@flash/agent-runner",
       "version": "0.1.0",
@@ -43,6 +61,14 @@
       "version": "0.1.0",
       "dependencies": {
         "octokit": "^5.0.5",
+      },
+    },
+    "packages/knowledge": {
+      "name": "@flash/knowledge",
+      "version": "0.1.0",
+      "dependencies": {
+        "postgres": "^3.4.9",
+        "zod": "latest",
       },
     },
     "packages/runtime": {
@@ -93,7 +119,13 @@
 
     "@flash/build-worker": ["@flash/build-worker@workspace:apps/build-worker"],
 
+    "@flash/cli": ["@flash/cli@workspace:apps/cli"],
+
     "@flash/github": ["@flash/github@workspace:packages/github"],
+
+    "@flash/knowledge": ["@flash/knowledge@workspace:packages/knowledge"],
+
+    "@flash/knowledge-api": ["@flash/knowledge-api@workspace:apps/knowledge-api"],
 
     "@flash/runtime": ["@flash/runtime@workspace:packages/runtime"],
 
@@ -420,6 +452,8 @@
     "pkce-challenge": ["pkce-challenge@5.0.1", "", {}, "sha512-wQ0b/W4Fr01qtpHlqSqspcj3EhBvimsdh0KlHhH8HRZnMsEa0ea2fTULOXOS9ccQr3om+GcGRk4e+isrZWV8qQ=="],
 
     "postcss": ["postcss@8.5.15", "", { "dependencies": { "nanoid": "^3.3.12", "picocolors": "^1.1.1", "source-map-js": "^1.2.1" } }, "sha512-FfR8sjd4em2T6fb3I2MwAJU7HWVMr9zba+enmQeeWFfCbm+UOC/0X4DS8XtpUTMwWMGbjKYP7xjfNekzyGmB3A=="],
+
+    "postgres": ["postgres@3.4.9", "", {}, "sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw=="],
 
     "proxy-addr": ["proxy-addr@2.0.7", "", { "dependencies": { "forwarded": "0.2.0", "ipaddr.js": "1.9.1" } }, "sha512-llQsMLSUDUPT44jdrU/O37qlnifitDP+ZwrmmZcoSKyLKvtZxpyV0n2/bD/N4tBAAZ/gJEdZU7KMraoK1+XYAg=="],
 
