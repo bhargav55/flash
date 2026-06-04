@@ -69,6 +69,23 @@ Bun.serve({
           await close();
         }
       },
+      async contextForSlug({ question, topK, slug }) {
+        const { store, close, name } = createStore();
+        try {
+          const response = await answerWithRag({
+            question,
+            embeddingClient: new OpenAIEmbeddingClient(),
+            store,
+            llmClient: new OpenAIChatClient(),
+            topK,
+            trace: createLoggerTracer({ requestId, model: Bun.env.CHAT_MODEL ?? "gpt-5.5" }),
+            filter: { slug },
+          });
+          return { store: name, slug, ...response };
+        } finally {
+          await close();
+        }
+      },
       async agentAnswer({ question, topK, maxTurns, tenantId, siteId }) {
         const { store, close, name } = createStore();
         const resolvedTenantId = tenantId ?? defaultTenantId();

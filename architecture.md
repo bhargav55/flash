@@ -1,79 +1,139 @@
 # Architecture
 
-This project is a production-style TypeScript/Bun knowledge assistant for website, protocol, whitepaper, and developer documentation. The design separates offline indexing from online answering so each stage can be tested, replaced, and observed independently.
+Flash is a PR-first autonomous engineering teammate with a built-in, repo-native
+knowledge assistant. It is a Bun + TypeScript monorepo with two first-class
+surfaces that share one codebase:
 
-## Offline ingest path
+- **Flash Build** — the PR-first SDLC runtime. A human opens a PR adding one
+  `prds/<slug>.md`; specialized agents plan → implement → review; a human merges.
+  Workflow state is *derived* from each PR's own artifacts, never stored.
+- **Flash Discover** — a repo-native RAG knowledge assistant. It indexes GitHub
+  **PRDs, plans, source code, and tests** (not just hand-written docs) and answers
+  questions with grounded, cited, structured answers. It can also feed compact
+  retrieved context back into Build's planner and reviewer.
+
+```
+apps/
+  build-worker/   role dispatch loop (planner | implementer | reviewer), --once
+  knowledge-api/  HTTP: /ask /context/slug /agent/ask /healthz /readyz
+  cli/            flash ask | ingest-repo | explain-plan | context-pr
+packages/
+  shared/         structured logger + shared types
+  agent-runner/   AgentRunner over @anthropic-ai/claude-agent-sdk
+  github/         PrClient interface + octokit adapter + in-memory mock
+  runtime/        deriveStage / managedGate, poll loop, git workspace
+  build/          planner, implementer, reviewer + KnowledgeContextProvider
+  knowledge/      loader, chunkers, registry, embeddings, stores, retriever, rag, agent
+```
+
+Cross-package imports use `@flash/*` workspace names; the dependency direction is
+one-way (`build → {agent-runner, github, runtime, knowledge, shared}`).
+
+## Flash Build: PR-first runtime
+
+The PR is the unit of work from birth to merge. There is no label state machine —
+`deriveStage` computes a PR's lifecycle stage purely from its artifacts (changed
+files + native reviews + head SHA), so every service is idempotent and crash-safe
+and just re-derives what to do on each poll.
+
+- **Managed gate**: a PR is managed iff it adds exactly one `prds/*.md` on a
+  same-repo branch. Zero added PRDs → ignored; 2+ or a fork → blocked.
+- **Derived stages** (mutually exclusive): `plan` → `implement` → `review` →
+  `fix` / `merge`, with `ignore` / `block-malformed` for the rest.
+- **Planner** clones read-only (`Read/Grep/Glob`; no Bash/Write/Edit, no
+  permission bypass) and commits one `plans/<slug>.md`.
+- **Implementer** is the only code-executing service: it runs the agent with
+  bypassed permissions in a temp clone, runs the test gate, and pushes **once,
+  only after the tests pass**.
+- **Reviewer** captures the head SHA, fetches the diff for *that* SHA, and submits
+  a native review **pinned to `commitId === headSha`** so a stale review can never
+  certify unseen code. It counts only its own change requests and caps the fix
+  loop at 3 rounds before escalating with the `blocked` label.
+
+`blocked` is the only authoritative label (cleared by a human); `status:*` labels
+are a cosmetic, write-only projection that no trigger ever reads.
+
+## Flash Discover: Offline ingest path
+
+Discover separates offline indexing from online answering so each stage can be
+tested, replaced, and observed independently.
 
 ```txt
-source docs
--> recursive loader
--> section-aware chunker
+repo working tree
+-> recursive loader (classify by source type)
+-> chunker (markdown sections | code symbols | fixed-size)
 -> index metadata annotator
 -> document registry planner
 -> stale vector deletion
 -> OpenAI-compatible embedding client for changed chunks
--> vector store upsert
+-> Qdrant vector upsert
 ```
 
-The ingest path loads `.md` and `.txt` files from `data/docs`, splits Markdown by heading sections, falls back to overlapping fixed-size chunks when needed, attaches index metadata, compares the result with the Postgres document registry, deletes stale vector IDs for changed documents, embeds changed chunks only, and writes vectors plus payload metadata to Qdrant.
+The loader walks a working tree (Build already clones repos locally), skipping
+`node_modules`, `.git`, `dist`, `build`, `coverage`, and `.rag`. Its allow-list is
+repo-native: `.md`, `.txt`, `.ts`, `.tsx`, `.js`, `.jsx`, plus `package.json` and
+`tsconfig.json`. Each file is classified into a **source type**:
 
-Each indexed chunk now carries production debugging metadata:
+- `prds/*.md` → `prd` (with a `slug`), `plans/*.md` → `plan` (with a `slug`)
+- `src/**` code → `source_code`, `tests/**` or `*.test.*` → `test`
+- everything else → `repo_file`
 
-- `contentHash`: SHA-256 hash of the full source document text
-- `chunkHash`: SHA-256 hash of the exact chunk text embedded
-- `embeddingModel`: model used to generate the vector
-- `embeddingDimension`: vector size expected by the collection
-- `indexVersion`: deployment/build label for this index run
-- `indexedAt`: timestamp for when this chunk was prepared for upsert
-- `headingPath`: Markdown section breadcrumb when available
+Chunking is kind-aware: Markdown is split by heading sections (recording a
+`headingPath`); `.ts/.tsx/.js/.jsx` is split on top-level symbol boundaries
+(function/class/interface/type/enum/const) recording a `functionPath` breadcrumb —
+the code analogue of `headingPath`; everything else falls back to overlapping
+fixed-size chunks.
+
+Each indexed chunk carries production debugging + repo metadata:
+
+- `contentHash`: SHA-256 of the full source document text
+- `chunkHash`: SHA-256 of the exact chunk text embedded
+- `embeddingModel`, `embeddingDimension`, `indexVersion`, `indexedAt`
+- `headingPath` / `functionPath` breadcrumb when available
+- `sourceType`, `repo`, `slug`, `filePath`
 - `sourcePath`, `domain`, `chunkIndex`, `chunkId`
 
-This metadata makes index contents auditable and drives the document registry used for incremental ingestion, stale chunk deletion, and shadow index comparison.
+This metadata makes the index auditable and drives incremental ingestion.
 
 ## Document registry
 
-The production document registry lives in Postgres table `rag_documents`. A file-backed registry is still available with `DOCUMENT_REGISTRY_STORE=file` for local demos, but production ingest should use `DOCUMENT_REGISTRY_STORE=postgres` so registry state is shared, persistent, and queryable. The registry records:
-
-- `sourcePath`
-- `contentHash`
-- `chunkIds`
-- `embeddingModel`
-- `embeddingDimension`
-- `indexVersion`
-- `indexedAt`
-
-On each ingest, the registry planner groups current chunks by source document. If a document has the same `contentHash`, `embeddingModel`, and `embeddingDimension` as the previous registry record, ingest skips that document and avoids re-embedding its chunks. If a document changed, ingest computes old chunk IDs that are no longer present and asks the vector store to delete them before upserting the new changed chunks.
+The document registry lives in Postgres table `rag_documents` (a file-backed
+registry is available with `DOCUMENT_REGISTRY_STORE=file` for local runs). On each
+ingest the planner groups chunks by source document; if a document's `contentHash`,
+`embeddingModel`, and `embeddingDimension` match the previous record, ingest skips
+it and re-embeds nothing. If a document changed, ingest computes the old chunk IDs
+that no longer exist and deletes them from the vector store before upserting the
+new chunks.
 
 ## Online ask path
 
 ```txt
-user question
+user question (optionally --slug / --repo scoped)
 -> question embedding
--> vector search
+-> Qdrant vector search (sourceType / repo / slug filter)
 -> top-k retrieved chunks
 -> grounded prompt
 -> OpenAI-compatible chat model
 -> Zod structured answer validation
--> answer + sources + traceId
+-> answer + citations + sources + traceId
 -> structured JSON trace log
 ```
 
 ## Agent path
 
-The protocol knowledge agent wraps the online ask path with a typed tool registry and turn loop:
+The repo-context agent wraps the online ask path with a typed tool registry and a
+turn loop:
 
 ```txt
 user question
 -> model emits tool_call or final_answer
 -> tool input validation
--> retrieve_protocol_context execution
+-> retrieve_repo_context execution (optional sourceType / repo / slug filter)
 -> observation + numbered evidence
 -> repeat until final answer or max turns
--> final answer guardrails
+-> final answer guardrails (citation + missing-context validation)
 -> structured answer, citations, missing docs, next actions
 ```
-
-This is still a single-agent system: one model loop chooses tools and produces the final answer. The runtime owns the tool registry, Zod input validation, execution, observations, turn limits, citation validation, and missing-context guardrails.
 
 Readiness path:
 
@@ -86,72 +146,40 @@ GET /readyz
 -> 200 ready or 503 with failed checks
 ```
 
-Qdrant retrieves source chunks. The LLM writes the final answer using those chunks. The answer includes sources so the response can be audited.
+## Build × Discover: knowledge-in-the-loop
+
+Build can be fed compact, grounded repository context via a
+`KnowledgeContextProvider` (`contextForPrd`, `contextForReview`). The default
+provider is a **no-op**, so Build never hard depends on Discover. A local provider
+backed by `@flash/knowledge` embeds the query and searches the vector store; when
+it returns sources, the planner prepends a `# Retrieved repository context` block
+and the reviewer prepends architecture/plan/code context.
 
 ## Vector store and registry
 
-Qdrant is the only production vector database in this repo. It stores vectors plus source/chunk payload metadata and performs cosine search.
-
-Postgres is used for operational RAG state, not vector search. The `rag_documents` table stores the document registry used for unchanged-document skips and stale chunk deletion.
+Qdrant is the only vector database. It stores vectors plus source/chunk payload
+metadata and performs cosine search; Flash ingests into a dedicated `flash_repo`
+collection, isolated from any other corpus. Postgres is used only for operational
+RAG state (the `rag_documents` registry for unchanged-document skips and
+stale chunk deletion), never for vector search.
 
 ## Observability
 
-Every CLI/API RAG answer can emit a structured JSON trace. Trace events include:
-
-- `requestId` / API `traceId`
-- question and top-k
-- chat model
-- retrieved chunk IDs, source paths, headings, scores
-- chunk/index metadata such as `chunkHash`, `contentHash`, `embeddingModel`, and `indexVersion`
-- per-stage timings for embedding, vector search, prompt build, LLM, validation, and total latency
-- error name/message for failed calls
-
-The shared JSON logger adds timestamp, level, and message fields and redacts obvious secret fields.
-
-## Evaluation loop
-
-The repo uses two eval layers:
-
-1. Deterministic smoke evals: small curated cases that check expected sources and required factual terms.
-2. Judge-based evals: semantic scoring for faithfulness, relevance, citation correctness, pass/fail, and rationale.
-
-The intended production loop is to keep the curated set small, then grow it from user-flagged wrong answers, low judge scores, and high-risk protocol changes.
-
-## Configuration and source of truth
-
-The seed corpus includes `data/docs/protocol/configuration.md`, which defines protocol-specific values such as maintenance margin ratio, maker/taker fees, liquidator fee, and leverage limits. These values are intentionally stored in the corpus so answers can be grounded in source-of-truth docs instead of generic model knowledge.
-
-## Current production-hardening status
-
-Implemented:
-
-- section-aware chunking
-- source/citation metadata
-- Qdrant vector store
-- structured answer validation
-- HTTP API
-- structured trace logging
-- deterministic evals
-- judge-based evals
-- content hashes and index metadata on chunks
-- Postgres-backed document registry for unchanged-document skip logic
-- stale chunk deletion when a document shrinks or changes chunk boundaries
-- `/readyz` endpoint that checks env vars, Qdrant, Postgres, registry schema, and model config
-- Dockerfile for Railway/API deployment
-
-Still missing:
-
-- `/feedback` endpoint for user-flagged wrong answers
-- shadow/candidate index comparison before embedding/chunking upgrades
-- full Railway API deployment verification
+Every CLI/API RAG answer can emit a structured JSON trace: `requestId` / API
+`traceId`, question and top-k, chat model, retrieved chunk IDs / source paths /
+breadcrumbs / scores, chunk metadata (`chunkHash`, `contentHash`, `embeddingModel`,
+`indexVersion`), per-stage timings, and error name/message on failure. The shared
+JSON logger adds timestamp, level, and message fields and redacts obvious secrets.
 
 ## Stale chunk deletion behavior
 
-Content hashes, chunk hashes, and the document registry now work together during ingest:
+Content hashes, chunk hashes, and the document registry work together during
+ingest:
 
 1. Skip unchanged documents.
 2. Re-embed changed documents.
 3. Delete old chunk IDs that no longer exist after re-chunking.
 4. Attribute every answer to the exact index version that served it.
 
-The registry is Postgres-backed for production deploys. This gives all API/worker replicas the same durable source of truth for which documents and chunk IDs should exist. The file-backed registry remains only as a local escape hatch when running without Postgres.
+The registry is Postgres-backed for shared deploys; the file-backed registry
+remains a local escape hatch when running without Postgres.

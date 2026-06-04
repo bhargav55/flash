@@ -12,8 +12,13 @@ const AgentAskRequestSchema = AskRequestSchema.extend({
   siteId: z.string().trim().min(1).optional(),
 });
 
+const ContextSlugRequestSchema = AskRequestSchema.extend({
+  slug: z.string().trim().min(1),
+});
+
 type AskRequest = z.infer<typeof AskRequestSchema>;
 type AgentAskRequest = z.infer<typeof AgentAskRequestSchema>;
+type ContextSlugRequest = z.infer<typeof ContextSlugRequestSchema>;
 
 type ReadinessResult = {
   ok: boolean;
@@ -23,6 +28,7 @@ type ReadinessResult = {
 type AskHandlerDeps = {
   answer(input: AskRequest): Promise<unknown>;
   agentAnswer?(input: AgentAskRequest): Promise<unknown>;
+  contextForSlug?(input: ContextSlugRequest): Promise<unknown>;
   readiness?(): Promise<ReadinessResult>;
 };
 
@@ -77,6 +83,21 @@ export const handleHttpRequest = async (request: Request, deps: AskHandlerDeps):
       const body = await request.json();
       const input = AgentAskRequestSchema.parse(body);
       return jsonResponse(await deps.agentAnswer(input));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return jsonResponse({ error: "Invalid request", message }, 400);
+    }
+  }
+
+  if (request.method === "POST" && url.pathname === "/context/slug") {
+    if (!deps.contextForSlug) {
+      return jsonResponse({ error: "Context endpoint not configured" }, 503);
+    }
+
+    try {
+      const body = await request.json();
+      const input = ContextSlugRequestSchema.parse(body);
+      return jsonResponse(await deps.contextForSlug(input));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return jsonResponse({ error: "Invalid request", message }, 400);
