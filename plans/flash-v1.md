@@ -111,7 +111,7 @@ Define `KnowledgeContextProvider` (`contextForPrd`, `contextForReview`) in `pack
 
 ### What to build
 
-Finalize the Discover CLI (`ask`, `ingest-repo`, `context-pr`, `explain-plan`) and API (`/ask`, `/context/slug`, `/healthz`, `/readyz`). Pull real config from the Railway deployment (`ai-rag-quadrant`), ingest the Flash repo into the `flash_repo` Qdrant collection, and run a live `flash ask` that returns a grounded, cited answer about Flash's own code. Write the README around the two surfaces (Slash framing) and port/rename `architecture.md`.
+Finalize the Discover CLI (`ask`, `ingest-repo`, `context-pr`, `explain-plan`) and API (`/ask`, `/context/slug`, `/healthz`, `/readyz`). Pull real config from the Railway deployment (`ai-rag-quadrant`), ingest the Flash repo into the `flash_repo` Qdrant collection, and run a live `flash ask` that returns a grounded, cited answer about Flash's own code. Write the README around the two surfaces and port/rename `architecture.md`.
 
 ### Acceptance criteria
 

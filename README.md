@@ -2,15 +2,14 @@
 
 > Flash plans, implements, reviews, and explains your codebase from inside GitHub.
 
-Flash is a **PR-first autonomous engineering teammate with a built-in, repo-native
-knowledge assistant**. It is modeled on Razorpay's internal **Slash** — an AI
-engineer that reads the codebase, raises and reviews PRs, and answers engineering
-questions through a "Discover" layer — and delivers two mutually reinforcing
+Flash is a **PR-first autonomous engineering teammate with a built-in, product-native
+knowledge assistant**. It reads your codebase, raises and reviews PRs, and answers
+engineering questions through a "Discover" layer, delivering two mutually reinforcing
 surfaces:
 
 - **Flash Build** — autonomous PR-first SDLC. A human opens a PR adding one
   `prds/<slug>.md`; specialized agents plan → implement → review; a human merges.
-- **Flash Discover** — a repo-native knowledge assistant that answers questions
+- **Flash Discover** — a product-native knowledge assistant that answers questions
   grounded in **GitHub PRDs, plans, and source code** (not just hand-curated
   docs), with citations.
 

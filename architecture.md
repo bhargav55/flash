@@ -1,13 +1,13 @@
 # Architecture
 
-Flash is a PR-first autonomous engineering teammate with a built-in, repo-native
+Flash is a PR-first autonomous engineering teammate with a built-in, product-native
 knowledge assistant. It is a Bun + TypeScript monorepo with two first-class
 surfaces that share one codebase:
 
 - **Flash Build** — the PR-first SDLC runtime. A human opens a PR adding one
   `prds/<slug>.md`; specialized agents plan → implement → review; a human merges.
   Workflow state is *derived* from each PR's own artifacts, never stored.
-- **Flash Discover** — a repo-native RAG knowledge assistant. It indexes GitHub
+- **Flash Discover** — a product-native RAG knowledge assistant. It indexes GitHub
   **PRDs, plans, source code, and tests** (not just hand-written docs) and answers
   questions with grounded, cited, structured answers. It can also feed compact
   retrieved context back into Build's planner and reviewer.

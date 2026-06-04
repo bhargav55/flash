@@ -9,12 +9,12 @@
 
 ## 1. Summary
 
-**Flash Agent is a PR-first autonomous engineering teammate with a built-in, repo-native knowledge assistant.**
+**Flash Agent is a PR-first autonomous engineering teammate with a built-in, product-native knowledge assistant.**
 
-It is modeled on Razorpay's internal **Slash** (an AI engineer on Slack that reads the codebase, raises and reviews PRs, and answers engineering questions via a "Discover" layer). Flash V1 delivers two first-class, mutually reinforcing surfaces:
+Flash reads the codebase, raises and reviews PRs, and answers engineering questions via a "Discover" layer. Flash V1 delivers two first-class, mutually reinforcing surfaces:
 
 - **Flash Build** — autonomous PR-first SDLC: a human opens a PR adding one PRD; specialized agents plan → implement → review; a human merges.
-- **Flash Discover** — a repo-native knowledge assistant that answers questions grounded in **GitHub PRDs, plans, and source code** (not just hand-curated docs), with citations.
+- **Flash Discover** — a product-native knowledge assistant that answers questions grounded in **GitHub PRDs, plans, and source code** (not just hand-curated docs), with citations.
 
 One-line product definition (README opener):
 
@@ -40,7 +40,7 @@ Flash Build alone is an automation loop. Flash Discover alone is a doc chatbot. 
 
 - GitHub Issues / Projects as a source of truth (PR-first only; issues become an *adapter* later).
 - Slack / Telegram surfaces, auto-merge, multi-repo orchestration, fork PRs.
-- Specialized Web3/Solidity reviewer fleet (Slash-style multi-dimension reviewers) — future milestone.
+- Specialized Web3/Solidity reviewer fleet (multi-dimension reviewers) — future milestone.
 - Full GitHub PR-comment / review-body ingestion into Discover (start with PRDs, plans, code; PR threads later).
 - Discover web UI, billing, custom model training.
 
@@ -227,7 +227,7 @@ Cross-package imports use `@flash/*`; ported relative imports are rewritten acco
 | **2** | Port + extend Flash Discover (types, loader, code chunker, registry, RAG, CLI/API) | Discover tests green; `flash ingest-repo` works |
 | **3** | `KnowledgeContextProvider` wired into planner + reviewer | prompts include context; Build tests green with no-op |
 | **4** | CLI/API finalized; live grounded answer | pull Railway env → ingest Flash repo → cited `flash ask` |
-| **+** | README + architecture docs (two surfaces, Slash framing) | docs present |
+| **+** | README + architecture docs (two surfaces) | docs present |
 
 **Overall done bar:** all ported tests green (vitest) + typecheck clean + build-worker and Discover CLI/API runnable + one live cited answer from the ingested Flash repo.
 
