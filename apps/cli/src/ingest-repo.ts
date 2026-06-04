@@ -16,7 +16,7 @@ import {
   loadDocuments,
   addIndexMetadata,
   defaultIndexVersion,
-  chunkMarkdownDocument,
+  chunkRepoDocument,
   QdrantVectorStore,
   type EmbeddedChunk,
 } from "@flash/knowledge";
@@ -42,6 +42,7 @@ const registryStore = () => Bun.env.DOCUMENT_REGISTRY_STORE ?? "postgres";
 const registryPath = () => Bun.env.DOCUMENT_REGISTRY_PATH ?? ".rag/document-registry.json";
 const tenantId = () => Bun.env.TENANT_ID;
 const siteId = () => Bun.env.SITE_ID;
+const repoLabel = () => Bun.env.FLASH_REPO;
 
 const createRegistry = (db?: postgres.Sql): Pick<IngestServices, "registry" | "registryStore" | "registryPath"> => {
   const store = registryStore();
@@ -90,19 +91,20 @@ const createServices = async (): Promise<IngestServices> => {
   };
 };
 
-/** Parse `--path <dir>` (falling back to the first positional argument). */
-const parsePath = (args: string[]): string | undefined => {
-  const flagIndex = args.indexOf("--path");
+/** Parse a `--flag <value>` (falling back to the first positional for `--path`). */
+const parseFlag = (args: string[], flag: string): string | undefined => {
+  const flagIndex = args.indexOf(flag);
   if (flagIndex !== -1) return args[flagIndex + 1];
-  return args.find((a) => !a.startsWith("--"));
+  return undefined;
 };
 
 export const runIngestRepo = async (args: string[]): Promise<void> => {
-  const docsDir = parsePath(args);
+  const docsDir = parseFlag(args, "--path") ?? args.find((a) => !a.startsWith("--"));
   if (!docsDir) {
-    console.error("Usage: flash ingest-repo --path <dir>");
+    console.error("Usage: flash ingest-repo --path <dir> [--repo <label>]");
     process.exit(1);
   }
+  const repo = parseFlag(args, "--repo") ?? repoLabel();
 
   const embeddingClient = new OpenAIEmbeddingClient();
   const { store, registry, registryStore: activeRegistryStore, registryPath: activeRegistryPath } = await createServices();
@@ -112,8 +114,9 @@ export const runIngestRepo = async (args: string[]): Promise<void> => {
   const documents = await loadDocuments(docsDir, {
     tenantId: currentTenantId,
     siteId: currentSiteId,
+    ...(repo ? { repo } : {}),
   });
-  const chunks = documents.flatMap((doc) => chunkMarkdownDocument(doc, { maxChars: 800, overlapChars: 120 }));
+  const chunks = documents.flatMap((doc) => chunkRepoDocument(doc, { maxChars: 800, overlapChars: 120 }));
   const currentEmbeddingModel = embeddingModel();
   const currentEmbeddingDimension = embeddingDimension();
   const currentIndexVersion = indexVersion();

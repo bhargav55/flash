@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runProtocolKnowledgeAgent } from "../src/protocol-agent";
+import { runRepoKnowledgeAgent } from "../src/repo-context-agent";
 import type { EmbeddingClient, LlmClient, SearchResult, VectorSearchStore } from "../src/types";
 
 const embeddingClient: EmbeddingClient = {
@@ -34,7 +34,7 @@ const signerSafetyChunk: SearchResult = {
   },
 };
 
-describe("runProtocolKnowledgeAgent", () => {
+describe("runRepoKnowledgeAgent", () => {
   it("lets the model call retrieval as a registered tool, then returns a grounded final answer", async () => {
     const prompts: Array<{ system: string; user: string }> = [];
     const llmClient: LlmClient = {
@@ -44,7 +44,7 @@ describe("runProtocolKnowledgeAgent", () => {
           return JSON.stringify({
             action: "tool_call",
             reasoning: "Need protocol and signer-safety docs before answering.",
-            toolName: "retrieve_protocol_context",
+            toolName: "retrieve_repo_context",
             toolInput: {
               query: "liquidation agent signer safety allowlists",
               topK: 2,
@@ -75,7 +75,7 @@ describe("runProtocolKnowledgeAgent", () => {
       },
     };
 
-    const response = await runProtocolKnowledgeAgent({
+    const response = await runRepoKnowledgeAgent({
       question: "How do liquidation agents stay safe?",
       embeddingClient,
       store,
@@ -87,7 +87,7 @@ describe("runProtocolKnowledgeAgent", () => {
     expect(response.toolCalls).toHaveLength(1);
     expect(response.toolCalls[0]).toMatchObject({
       turn: 1,
-      toolName: "retrieve_protocol_context",
+      toolName: "retrieve_repo_context",
       toolInput: {
         query: "liquidation agent signer safety allowlists",
         topK: 2,
@@ -110,7 +110,7 @@ describe("runProtocolKnowledgeAgent", () => {
       },
     ]);
     expect(response.answer).toContain("settle them on-chain [1]");
-    expect(prompts[0].user).toContain("retrieve_protocol_context");
+    expect(prompts[0].user).toContain("retrieve_repo_context");
     expect(prompts[1].user).toContain("Numbered evidence available for final answers");
     expect(prompts[1].user).toContain("[2] Source: protocol/signer-safety.md");
   });
@@ -140,7 +140,7 @@ describe("runProtocolKnowledgeAgent", () => {
     };
 
     await expect(
-      runProtocolKnowledgeAgent({
+      runRepoKnowledgeAgent({
         question: "How does it work?",
         embeddingClient,
         store,

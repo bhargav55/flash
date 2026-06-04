@@ -1,7 +1,7 @@
 import { OpenAIEmbeddingClient } from "../embeddings/openai";
 import { handleHttpRequest } from "../http-server";
 import { OpenAIChatClient } from "../llm/openai-chat";
-import { runProtocolKnowledgeAgent } from "../protocol-agent";
+import { runRepoKnowledgeAgent } from "../repo-context-agent";
 import { answerWithRag } from "../rag";
 import { createLoggerTracer } from "../rag-tracing";
 import { checkReadiness } from "../readiness";
@@ -64,7 +64,7 @@ Bun.serve({
         const resolvedTenantId = tenantId ?? defaultTenantId();
         const resolvedSiteId = siteId ?? defaultSiteId();
         try {
-          const response = await runProtocolKnowledgeAgent({
+          const response = await runRepoKnowledgeAgent({
             question,
             embeddingClient: new OpenAIEmbeddingClient(),
             store,

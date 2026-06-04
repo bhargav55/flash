@@ -38,14 +38,26 @@ const createStore = (): AskStore => {
   };
 };
 
+const parseFlag = (args: string[], flag: string): string | undefined => {
+  const i = args.indexOf(flag);
+  return i !== -1 ? args[i + 1] : undefined;
+};
+
 export const runAsk = async (args: string[]): Promise<void> => {
-  const [question, topKArg] = args;
+  const slug = parseFlag(args, "--slug");
+  const repo = parseFlag(args, "--repo");
+  const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--slug" && args[i - 1] !== "--repo");
+  const [question, topKArg] = positional;
   if (!question) {
-    console.error('Usage: flash ask "<question>" [topK]');
+    console.error('Usage: flash ask [--slug <slug>] [--repo <label>] "<question>" [topK]');
     process.exit(1);
   }
 
   const { store, close, name } = createStore();
+  const filter = {
+    ...(slug ? { slug } : {}),
+    ...(repo ? { repo } : {}),
+  };
   const response = await answerWithRag({
     question,
     embeddingClient: new OpenAIEmbeddingClient(),
@@ -53,8 +65,9 @@ export const runAsk = async (args: string[]): Promise<void> => {
     llmClient: new OpenAIChatClient(),
     topK: topKArg ? Number(topKArg) : 3,
     trace: createLoggerTracer({ model: Bun.env.CHAT_MODEL ?? "gpt-5.5" }),
+    ...(slug || repo ? { filter } : {}),
   });
   await close();
 
-  console.log(JSON.stringify({ store: name, ...response }, null, 2));
+  console.log(JSON.stringify({ store: name, slug, ...response }, null, 2));
 };

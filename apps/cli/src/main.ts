@@ -2,23 +2,25 @@
 /**
  * `flash` — Flash Discover CLI. Subcommands over the @flash/knowledge library:
  *
- *   flash ingest-repo --path <dir>   index a docs/repo working tree
- *   flash ask "<question>" [topK]    grounded, cited answer
+ *   flash ingest-repo --path <dir> [--repo <label>]  index a repo working tree
+ *   flash ask [--slug <slug>] "<question>" [topK]     grounded, cited answer
+ *   flash explain-plan <slug>                         summarize a PRD/plan
  *
- * Ported from knowledge-assistant `cli/ingest.ts` and `cli/ask.ts`; behaviour
- * preserved. Repo-native source typing and slug-scoped queries arrive in later
- * phases.
+ * Built over the @flash/knowledge library. Repo-native source typing and
+ * code-aware chunking land at ingest; slug scoping flows through retrieval.
  */
 
 import { runAsk } from "./ask";
+import { runExplainPlan } from "./explain-plan";
 import { runIngestRepo } from "./ingest-repo";
 
 const usage = (): never => {
   console.error(
     [
       "Usage:",
-      "  flash ingest-repo --path <dir>",
-      '  flash ask "<question>" [topK]',
+      "  flash ingest-repo --path <dir> [--repo <label>]",
+      '  flash ask [--slug <slug>] "<question>" [topK]',
+      "  flash explain-plan <slug>",
     ].join("\n"),
   );
   process.exit(1);
@@ -33,6 +35,9 @@ const main = async (): Promise<void> => {
       return;
     case "ask":
       await runAsk(rest);
+      return;
+    case "explain-plan":
+      await runExplainPlan(rest);
       return;
     default:
       usage();

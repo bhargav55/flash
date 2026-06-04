@@ -1,9 +1,9 @@
 import { runAgent, type AgentRunnerResponse } from "./agent/runner";
-import { createRetrieveProtocolContextTool } from "./agent/tools/retrieve-protocol-context";
+import { createRetrieveRepoContextTool } from "./agent/tools/retrieve-repo-context";
 import { ToolRegistry } from "./agent/tool";
 import type { EmbeddingClient, LlmClient, SearchFilter, VectorSearchStore } from "./types";
 
-export type ProtocolKnowledgeAgentInput = {
+export type RepoKnowledgeAgentInput = {
   question: string;
   embeddingClient: EmbeddingClient;
   store: VectorSearchStore;
@@ -13,9 +13,9 @@ export type ProtocolKnowledgeAgentInput = {
   filter?: SearchFilter;
 };
 
-export type ProtocolKnowledgeAgentResponse = AgentRunnerResponse;
+export type RepoKnowledgeAgentResponse = AgentRunnerResponse;
 
-export const runProtocolKnowledgeAgent = async ({
+export const runRepoKnowledgeAgent = async ({
   question,
   embeddingClient,
   store,
@@ -23,9 +23,9 @@ export const runProtocolKnowledgeAgent = async ({
   topK = 4,
   maxTurns = 6,
   filter,
-}: ProtocolKnowledgeAgentInput): Promise<ProtocolKnowledgeAgentResponse> => {
+}: RepoKnowledgeAgentInput): Promise<RepoKnowledgeAgentResponse> => {
   const tools = new ToolRegistry([
-    createRetrieveProtocolContextTool({
+    createRetrieveRepoContextTool({
       embeddingClient,
       store,
       defaultTopK: topK,

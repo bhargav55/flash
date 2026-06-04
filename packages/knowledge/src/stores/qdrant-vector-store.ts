@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { EmbeddedChunk, SearchFilter, SearchResult, VectorSearchStore } from "../types";
+import type { EmbeddedChunk, SearchFilter, SearchResult, SourceType, VectorSearchStore } from "../types";
 
 type QdrantFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -18,6 +18,11 @@ type QdrantPayload = {
   chunkIndex: number;
   text: string;
   headingPath?: string[];
+  functionPath?: string[];
+  sourceType?: string;
+  repo?: string;
+  slug?: string;
+  filePath?: string;
   tenantId?: string;
   siteId?: string;
   contentHash?: string;
@@ -54,10 +59,13 @@ const vectorFromResult = (vector: QdrantSearchPoint["vector"]): number[] => {
   return [];
 };
 
-const qdrantFilter = ({ tenantId, siteId }: SearchFilter) => {
+const qdrantFilter = ({ tenantId, siteId, sourceType, repo, slug }: SearchFilter) => {
   const must = [
     tenantId ? { key: "tenantId", match: { value: tenantId } } : undefined,
     siteId ? { key: "siteId", match: { value: siteId } } : undefined,
+    sourceType ? { key: "sourceType", match: { value: sourceType } } : undefined,
+    repo ? { key: "repo", match: { value: repo } } : undefined,
+    slug ? { key: "slug", match: { value: slug } } : undefined,
   ].filter(Boolean);
 
   return must.length > 0 ? { must } : undefined;
@@ -111,6 +119,11 @@ export class QdrantVectorStore implements VectorSearchStore {
             chunkIndex: chunk.index,
             text: chunk.text,
             headingPath: chunk.headingPath,
+            functionPath: chunk.functionPath,
+            sourceType: chunk.sourceType,
+            repo: chunk.repo,
+            slug: chunk.slug,
+            filePath: chunk.filePath,
             tenantId: chunk.tenantId,
             siteId: chunk.siteId,
             contentHash: chunk.contentHash,
@@ -160,6 +173,11 @@ export class QdrantVectorStore implements VectorSearchStore {
           index: Number(payload.chunkIndex ?? 0),
           text: String(payload.text ?? ""),
           headingPath: Array.isArray(payload.headingPath) ? payload.headingPath.map(String) : undefined,
+          functionPath: Array.isArray(payload.functionPath) ? payload.functionPath.map(String) : undefined,
+          sourceType: typeof payload.sourceType === "string" ? (payload.sourceType as SourceType) : undefined,
+          repo: typeof payload.repo === "string" ? payload.repo : undefined,
+          slug: typeof payload.slug === "string" ? payload.slug : undefined,
+          filePath: typeof payload.filePath === "string" ? payload.filePath : undefined,
           tenantId: typeof payload.tenantId === "string" ? payload.tenantId : undefined,
           siteId: typeof payload.siteId === "string" ? payload.siteId : undefined,
           contentHash: typeof payload.contentHash === "string" ? payload.contentHash : undefined,

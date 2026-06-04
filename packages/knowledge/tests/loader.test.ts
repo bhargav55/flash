@@ -26,6 +26,8 @@ describe("loadDocuments", () => {
         sizeBytes: 37,
         domain: "perps",
         text: "# Funding\nFunding aligns perp prices.",
+        sourceType: "repo_file",
+        filePath: "perps/funding.md",
       },
       {
         sourcePath: "risk/oracle.txt",
@@ -33,6 +35,8 @@ describe("loadDocuments", () => {
         sizeBytes: 38,
         domain: "risk",
         text: "Oracle risk drives liquidation safety.",
+        sourceType: "repo_file",
+        filePath: "risk/oracle.txt",
       },
     ]);
   });
@@ -61,6 +65,8 @@ describe("loadDocuments", () => {
         sizeBytes: 28,
         domain: "bhargav-portfolio",
         text: "# Profile\nPortfolio summary.",
+        sourceType: "repo_file",
+        filePath: "profile.md",
         tenantId: "personal",
         siteId: "bhargav-portfolio",
       },

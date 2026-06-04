@@ -13,7 +13,7 @@ import {
   createLoggerTracer,
   checkReadiness,
   handleHttpRequest,
-  runProtocolKnowledgeAgent,
+  runRepoKnowledgeAgent,
   type VectorSearchStore,
 } from "@flash/knowledge";
 
@@ -74,7 +74,7 @@ Bun.serve({
         const resolvedTenantId = tenantId ?? defaultTenantId();
         const resolvedSiteId = siteId ?? defaultSiteId();
         try {
-          const response = await runProtocolKnowledgeAgent({
+          const response = await runRepoKnowledgeAgent({
             question,
             embeddingClient: new OpenAIEmbeddingClient(),
             store,

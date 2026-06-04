@@ -24,6 +24,9 @@ export class InMemoryVectorStore {
     return this.chunks
       .filter((chunk) => !filter.tenantId || chunk.tenantId === filter.tenantId)
       .filter((chunk) => !filter.siteId || chunk.siteId === filter.siteId)
+      .filter((chunk) => !filter.sourceType || chunk.sourceType === filter.sourceType)
+      .filter((chunk) => !filter.repo || chunk.repo === filter.repo)
+      .filter((chunk) => !filter.slug || chunk.slug === filter.slug)
       .map((chunk) => ({
         chunk,
         score: cosineSimilarity(queryEmbedding, chunk.embedding),

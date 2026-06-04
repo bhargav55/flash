@@ -1,4 +1,31 @@
-export type SupportedExtension = ".md" | ".txt";
+export type SupportedExtension =
+  | ".md"
+  | ".txt"
+  | ".ts"
+  | ".tsx"
+  | ".js"
+  | ".jsx"
+  | ".json";
+
+/**
+ * What kind of repository artifact a document/chunk came from. This is the
+ * repo-native extension over the original doc-only corpus: it lets Discover
+ * scope retrieval to PRDs, plans, source code, or tests.
+ */
+export type SourceType = "repo_file" | "prd" | "plan" | "source_code" | "test";
+
+/** Repo-native metadata shared by documents and chunks (all optional, additive). */
+export type RepoMetadata = {
+  sourceType?: SourceType;
+  /** "owner/repo" or a local repo label the artifact belongs to. */
+  repo?: string;
+  /** PRD/plan slug (basename without extension) for prd/plan sources. */
+  slug?: string;
+  prNumber?: number;
+  commitSha?: string;
+  /** Path of the file within its repo working tree. */
+  filePath?: string;
+};
 
 export type Document = {
   sourcePath: string;
@@ -8,7 +35,7 @@ export type Document = {
   text: string;
   tenantId?: string;
   siteId?: string;
-};
+} & RepoMetadata;
 
 export type Chunk = {
   id: string;
@@ -17,9 +44,11 @@ export type Chunk = {
   index: number;
   text: string;
   headingPath?: string[];
+  /** Code analogue of headingPath: the top-level symbol breadcrumb for code chunks. */
+  functionPath?: string[];
   tenantId?: string;
   siteId?: string;
-};
+} & RepoMetadata;
 
 export type ChunkOptions = {
   maxChars: number;
@@ -49,6 +78,9 @@ export type SearchResult = {
 export type SearchFilter = {
   tenantId?: string;
   siteId?: string;
+  sourceType?: SourceType;
+  repo?: string;
+  slug?: string;
 };
 
 export type EmbeddingClient = {

@@ -1,3 +1,4 @@
+import { repoMetadata } from "./repo-metadata";
 import type { Chunk, ChunkOptions, Document } from "./types";
 
 export const chunkDocument = (doc: Document, options: ChunkOptions): Chunk[] => {
@@ -20,6 +21,7 @@ export const chunkDocument = (doc: Document, options: ChunkOptions): Chunk[] => 
       domain: doc.domain,
       index,
       text,
+      ...repoMetadata(doc),
       ...(doc.tenantId ? { tenantId: doc.tenantId } : {}),
       ...(doc.siteId ? { siteId: doc.siteId } : {}),
     });

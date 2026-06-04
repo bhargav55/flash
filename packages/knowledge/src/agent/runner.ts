@@ -154,7 +154,7 @@ const buildPrompt = ({
 
   return {
     system:
-      "You are a protocol knowledge agent. Use tools when protocol-specific context is needed. Answer only from tool observations. Do not invent facts.",
+      "You are a repo knowledge agent. Use tools when repo-specific context is needed. Answer only from tool observations. Do not invent facts.",
     user: `User question:\n${question}\n\nAvailable tools:\n${JSON.stringify(tools.descriptors(), null, 2)}\n\nTool observations so far:\n${JSON.stringify(
       observations.map(({ turn, toolName, toolInput, result }) => ({
         turn,
@@ -164,7 +164,7 @@ const buildPrompt = ({
       })),
       null,
       2,
-    )}\n\nNumbered evidence available for final answers:\n${buildEvidenceContext(evidence) || "No evidence retrieved yet."}\n\nReturn only valid JSON in one of these shapes:\n\nTool call:\n{"action":"tool_call","reasoning":string,"toolName":string,"toolInput":object}\n\nFinal answer:\n{"action":"final_answer","reasoning":string,"finalAnswer":{"answer":string,"confidence":"low"|"medium"|"high","citations":[{"sourceNumber":number}],"missingContext":boolean,"missingDocs":string[],"nextActions":string[]}}\n\nRules:\n- Use retrieve_protocol_context before answering protocol-specific questions unless observations already contain enough evidence.\n- Cite sources using source numbers shown in numbered evidence.\n- If evidence is missing or insufficient, finalAnswer.missingContext must be true and missingDocs must list what is needed.\n- Never cite a source number that is not present in numbered evidence.`,
+    )}\n\nNumbered evidence available for final answers:\n${buildEvidenceContext(evidence) || "No evidence retrieved yet."}\n\nReturn only valid JSON in one of these shapes:\n\nTool call:\n{"action":"tool_call","reasoning":string,"toolName":string,"toolInput":object}\n\nFinal answer:\n{"action":"final_answer","reasoning":string,"finalAnswer":{"answer":string,"confidence":"low"|"medium"|"high","citations":[{"sourceNumber":number}],"missingContext":boolean,"missingDocs":string[],"nextActions":string[]}}\n\nRules:\n- Use retrieve_repo_context before answering repo-specific questions unless observations already contain enough evidence.\n- Cite sources using source numbers shown in numbered evidence.\n- If evidence is missing or insufficient, finalAnswer.missingContext must be true and missingDocs must list what is needed.\n- Never cite a source number that is not present in numbered evidence.`,
   };
 };
 

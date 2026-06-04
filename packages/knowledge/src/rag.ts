@@ -1,6 +1,6 @@
 import { buildRagPrompt } from "./prompt";
 import { parseStructuredRagAnswer } from "./structured-answer";
-import type { EmbeddingClient, LlmClient, RagTraceTimings, RagTracer, SearchResult, VectorSearchStore } from "./types";
+import type { EmbeddingClient, LlmClient, RagTraceTimings, RagTracer, SearchFilter, SearchResult, VectorSearchStore } from "./types";
 
 const defaultNowMs = (): number => performance.now();
 
@@ -35,6 +35,8 @@ type AnswerWithRagInput = {
   llmClient: LlmClient;
   topK: number;
   trace?: RagTracer;
+  /** Optional retrieval scope (sourceType/repo/slug/tenant/site). */
+  filter?: SearchFilter;
 };
 
 export const answerWithRag = async ({
@@ -44,6 +46,7 @@ export const answerWithRag = async ({
   llmClient,
   topK,
   trace,
+  filter,
 }: AnswerWithRagInput) => {
   const nowMs = trace?.nowMs ?? defaultNowMs;
   const requestId = trace?.requestId ?? crypto.randomUUID();
@@ -78,7 +81,7 @@ export const answerWithRag = async ({
     finishStage("embedding");
 
     activeStage = "vectorSearch";
-    results = await store.search(queryEmbedding, topK);
+    results = await store.search(queryEmbedding, topK, filter);
     finishStage("vectorSearch");
 
     activeStage = "promptBuild";

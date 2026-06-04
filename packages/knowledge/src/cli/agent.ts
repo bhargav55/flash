@@ -1,6 +1,6 @@
 import { OpenAIEmbeddingClient } from "../embeddings/openai";
 import { OpenAIChatClient } from "../llm/openai-chat";
-import { runProtocolKnowledgeAgent } from "../protocol-agent";
+import { runRepoKnowledgeAgent } from "../repo-context-agent";
 import { QdrantVectorStore } from "../stores/qdrant-vector-store";
 import type { VectorSearchStore } from "../types";
 
@@ -39,7 +39,7 @@ const main = async () => {
 
   const { store, close, name } = createStore();
   try {
-    const response = await runProtocolKnowledgeAgent({
+    const response = await runRepoKnowledgeAgent({
       question,
       embeddingClient: new OpenAIEmbeddingClient(),
       store,

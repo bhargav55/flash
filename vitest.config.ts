@@ -16,6 +16,7 @@ export default defineConfig({
   },
   test: {
     include: ["{apps,packages}/**/*.test.ts"],
+    exclude: ["**/node_modules/**", "**/dist/**", "**/.tmp/**"],
     setupFiles: ["./vitest.setup.ts"],
   },
 });
