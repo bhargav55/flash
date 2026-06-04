@@ -52,6 +52,7 @@
       "dependencies": {
         "@flash/agent-runner": "workspace:*",
         "@flash/github": "workspace:*",
+        "@flash/knowledge": "workspace:*",
         "@flash/runtime": "workspace:*",
         "@flash/shared": "workspace:*",
       },
